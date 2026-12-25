@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.1] - 2026-12-25
+
+### Fixed
+- Folder paths in `regeons list` no longer contain `..` or `//`.
+- Adding a country without data points to `regeons list` instead of printing every code.
+
+### Added
+- Install steps in the README.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
