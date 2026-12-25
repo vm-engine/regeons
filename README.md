@@ -16,14 +16,8 @@ GeoNames notes: quality varies by country; level names are the generic "region" 
 
 ## Install
 
-The package is not on Packagist, so add its repository first. It is private: use a `git` entry to clone with your own HTTPS login.
-
 ```bash
-composer config repositories.regeons git https://github.com/vm-engine/regeons.git
-```
-
-```bash
-composer require vm-engine/regeons:^1.0
+composer require vm-engine/regeons
 ```
 
 ## Data folder

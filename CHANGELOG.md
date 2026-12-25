@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- README: install straight from Packagist with `composer require vm-engine/regeons`; no repository entry needed.
+
 ## [1.0.0] - 2026-12-25
 
 First stable release. No breaking changes to the PHP API since 0.2.1; `remove` can now ask to delete database rows.
