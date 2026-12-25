@@ -1,0 +1,5 @@
+/vendor
+/composer.lock
+/regeons-data
+/build
+/.phpunit.cache
