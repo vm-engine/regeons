@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-12-25
+
+### Added
+- `initRegionFields()` takes saved place names, so addresses stored as text are preselected.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
