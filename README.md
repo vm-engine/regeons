@@ -6,8 +6,13 @@ Countries and their administrative regions as JSON files. Plain PHP, with option
 | --- | --- | --- | --- |
 | `ID` Indonesia | province, regency, district, village | none | [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT), Kepmendagri 2025 |
 | `US` United States | state, county, city | ZIP areas per county | US Census Bureau, 2020 code files |
+| 226 others | region, district (38 have only region) | about 110 countries, partial for some | [GeoNames](https://www.geonames.org) (CC BY 4.0) |
 
 US notes: the list includes territories; a city in two counties appears under both; ZIP areas are Census ZCTAs, which only approximate USPS ZIP codes; changes since 2020 are missing (Connecticut shows its old counties).
+
+GeoNames notes: quality varies by country; level names are the generic "region" and "district"; there is no city level. Postal codes are only placed where GeoNames gives them a region, so some countries have few or none (for example South Africa). For Canada, the Netherlands and the United Kingdom only the first part of each code is included.
+
+**Attribution:** data for those countries comes from GeoNames under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you use it, credit GeoNames, for example with a link to www.geonames.org.
 
 ## Data folder
 
@@ -110,4 +115,4 @@ Also `regionHasData`, `regionPostalCodeOptions`, `regionNames()` and `regionDept
 vendor/bin/pest
 ```
 
-`tools/build-us.php` rebuilds the US bundle from the Census downloads.
+`tools/build-us.php` rebuilds the US bundle from the Census downloads, and `tools/build-geonames.php` the other countries from GeoNames.
