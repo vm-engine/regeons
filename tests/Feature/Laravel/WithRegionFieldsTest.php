@@ -23,9 +23,9 @@ class RegionForm extends Component
 
     public array $saved = [];
 
-    public function mount(?int $regionId = null): void
+    public function mount(?int $regionId = null, array $names = []): void
     {
-        $this->initRegionFields(regionId: $regionId);
+        $this->initRegionFields(regionId: $regionId, names: $names);
     }
 
     protected function regionCountryCodes(): array
@@ -121,4 +121,20 @@ it('never saves a region id from a level it did not validate', function () {
         ->set('regionIds.9', regionId('32.04'))
         ->call('save')
         ->assertSet('saved.region_id', (int) regionId('06'));
+});
+
+it('matches a saved address by names, for rows written before the selects existed', function () {
+    $form = Livewire::test(RegionForm::class, ['names' => ['country' => 'indonesia', 'province' => 'jawa barat', 'regency' => 'Nowhere']]);
+
+    $form->assertSet('countryId', (string) Country::query()->where('code', 'ID')->value('id'))
+        ->assertSet('regionIds', [1 => regionId('32')]);
+});
+
+it('matches the country by its code and ignores names when another country is locked', function () {
+    Livewire::test(RegionForm::class, ['names' => ['country' => 'us', 'state' => 'California']])
+        ->assertSet('regionIds.1', regionId('06'));
+
+    RegionForm::$codes = ['ID'];
+    Livewire::test(RegionForm::class, ['names' => ['country' => 'United States', 'province' => 'Jawa Barat']])
+        ->assertSet('regionIds', []);
 });

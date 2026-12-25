@@ -35,12 +35,21 @@ trait WithRegionFields
         return null;
     }
 
-    /** @param  int|null  $regionId  the deepest saved region; its parents fill the levels above */
-    protected function initRegionFields(?int $countryId = null, ?int $regionId = null): void
+    /**
+     * @param  int|null  $regionId  the deepest saved region; its parents fill the levels above
+     * @param  array<string, string|null>  $names  'country' and level names => saved text, matched
+     *                                             case-insensitively when there is no region id
+     */
+    protected function initRegionFields(?int $countryId = null, ?int $regionId = null, array $names = []): void
     {
         $locked = $this->lockedCountryId();
         $region = $regionId === null ? null : Region::query()->find($regionId);
-        $countryId = $locked ?? $region?->country_id ?? $countryId;
+        $saved = $region?->country_id ?? $countryId ?? self::matchCountry($names['country'] ?? null);
+        // Names saved under another country (e.g. before the country was locked) don't apply.
+        if ($locked !== null && $saved !== null && $saved !== $locked) {
+            $names = [];
+        }
+        $countryId = $locked ?? $saved;
 
         $this->countryId = $countryId === null ? null : (string) $countryId;
         $this->regionIds = [];
@@ -53,6 +62,10 @@ trait WithRegionFields
             $region = $region->parent;
         }
         ksort($this->regionIds);
+
+        if ($this->regionIds === [] && $countryId !== null) {
+            $this->matchRegionNames($countryId, $names);
+        }
     }
 
     /*
@@ -178,6 +191,37 @@ trait WithRegionFields
         }
 
         return $names;
+    }
+
+    /** @param  array<string, string|null>  $names  top-down; stops at the first level that doesn't match */
+    private function matchRegionNames(int $countryId, array $names): void
+    {
+        $parentId = null;
+        $code = (string) Country::query()->whereKey($countryId)->value('code');
+        foreach (Regeons::levels($code) as $index => $label) {
+            $name = mb_strtolower(trim($names[$label] ?? ''));
+            if ($name === '' || $index >= ($this->regionDepth() ?? PHP_INT_MAX)) {
+                return;
+            }
+            $parentId = Region::query()->where('country_id', $countryId)->where('parent_id', $parentId)
+                ->whereRaw('LOWER(name) = ?', [$name])->value('id');
+            if ($parentId === null) {
+                return;
+            }
+            $this->regionIds[$index + 1] = (string) $parentId;
+        }
+    }
+
+    /** Country by ISO code or case-insensitive name. */
+    private static function matchCountry(?string $name): ?int
+    {
+        $name = mb_strtolower(trim($name ?? ''));
+        $id = $name === '' ? null : Country::query()->where(fn (Builder $query) => $query
+            ->whereRaw('LOWER(code) = ?', [$name])
+            ->orWhereRaw('LOWER(name) = ?', [$name]))
+            ->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     private function lockedCountryId(): ?int

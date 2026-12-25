@@ -84,6 +84,7 @@ use WithRegionFields;
 public function mount(): void
 {
     $this->initRegionFields($model->country_id, $model->region_id);
+    // For rows saved as text, add names: ['country' => 'Indonesia', 'province' => 'Jawa Barat']
 }
 
 protected function regionCountryCodes(): array
