@@ -64,3 +64,14 @@ it('keeps the default countries when a custom data folder is configured', functi
 
     expect(Regeons::enabled())->toBe(['ID', 'US']);
 });
+
+it('reports tidy folder paths', function () {
+    Regeons::use(null);
+
+    expect(Regeons::projectPath())->not->toContain('..')->not->toContain('//')
+        ->and(Regeons::dataPath())->not->toContain('..');
+});
+
+it('points to the list command instead of printing every country', function () {
+    expect(fn () => Regeons::add('FR'))->toThrow(InvalidArgumentException::class, 'No regional data for FR. See: regeons list');
+});

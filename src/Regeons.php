@@ -30,8 +30,13 @@ final class Regeons
     /** Where `add` and `remove` write: use(), REGEONS_DATA_PATH, else `regeons-data` in the project root. */
     public static function projectPath(): string
     {
-        return self::$path
-            ?? (getenv('REGEONS_DATA_PATH') ?: InstalledVersions::getRootPackage()['install_path'].'/regeons-data');
+        if (self::$path !== null || getenv('REGEONS_DATA_PATH')) {
+            return self::$path ?? (string) getenv('REGEONS_DATA_PATH');
+        }
+        // Composer gives it as "vendor/composer/../../".
+        $root = InstalledVersions::getRootPackage()['install_path'];
+
+        return rtrim(realpath($root) ?: $root, '/').'/regeons-data';
     }
 
     /** Where data is read: the project folder once it exists, the package's default data before that. */
@@ -39,7 +44,7 @@ final class Regeons
     {
         $project = self::projectPath();
 
-        return is_dir($project) ? $project : (self::$defaults ?? __DIR__.'/../data');
+        return is_dir($project) ? $project : (self::$defaults ?? dirname(__DIR__).'/data');
     }
 
     public static function resourcePath(): string
@@ -129,7 +134,7 @@ final class Regeons
     {
         $code = strtoupper($code);
         if (! in_array($code, self::available(), true)) {
-            throw new InvalidArgumentException("No regional data for {$code}. Available: ".implode(', ', self::available()));
+            throw new InvalidArgumentException("No regional data for {$code}. See: regeons list");
         }
 
         return $code;

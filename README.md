@@ -14,6 +14,18 @@ GeoNames notes: quality varies by country; level names are the generic "region" 
 
 **Attribution:** data for those countries comes from GeoNames under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you use it, credit GeoNames, for example with a link to www.geonames.org.
 
+## Install
+
+The package is not on Packagist, so add its repository first. It is private: use a `git` entry to clone with your own HTTPS login.
+
+```bash
+composer config repositories.regeons git https://github.com/vm-engine/regeons.git
+```
+
+```bash
+composer require vm-engine/regeons:^0.2
+```
+
 ## Data folder
 
 US and ID are enabled out of the box. Each country is compressed in `resources/bundles/`, and adding one extracts it to JSON. Bundles stay in the package, so a removed country can be added back.
