@@ -1,6 +1,11 @@
 # Changelog
 
-## [2026-12-25] - 2026-12-25
+## [0.1.0] - 2026-12-25
 
 ### Added
-- First version: JSON region data for Indonesia and the United States, `regeons` bin command, database importer, Laravel support and Livewire form trait.
+- Countries and their regions as JSON files, usable without Laravel, with `regeons add`/`remove` to enable countries from compressed bundles.
+- Indonesia (province to village) and the United States (state, county, city, ZIP codes), enabled by default.
+- Bundles for 226 more countries from GeoNames (CC BY 4.0): regions, districts and postal codes where available.
+- `regeons` bin command and a database importer for SQLite, MySQL/MariaDB and PostgreSQL.
+- Laravel support: service provider, migration, models, seeder and `regeons:*` commands.
+- `WithRegionFields` Livewire trait for cascading region selects.
