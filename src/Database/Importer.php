@@ -12,7 +12,7 @@ use VmEngine\Regeons\Regeons;
 
 /**
  * Loads the enabled countries into SQLite, MySQL/MariaDB or PostgreSQL. Safe to run again: rows are
- * matched by code, names are updated and ids never change. Nothing is deleted, so saved ids stay valid.
+ * matched by code, names are updated and ids never change. import() deletes nothing, so saved ids stay valid.
  */
 final class Importer
 {
@@ -40,6 +40,65 @@ final class Importer
 
             throw $exception;
         }
+    }
+
+    /** How many of the country's regions are in the database; 0 when the tables don't exist. */
+    public function count(string $code): int
+    {
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        if (! $this->hasTables()) {
+            return 0;
+        }
+        $p = $this->prefix;
+        $statement = $this->pdo->prepare("SELECT COUNT(*) FROM {$p}regions r
+            JOIN {$p}region_countries c ON c.id = r.country_id WHERE c.code = ?");
+        $statement->execute([strtoupper($code)]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /** Deletes the country's regions and postal codes; the country row stays. Foreign keys decide what happens to yours. */
+    public function delete(string $code): void
+    {
+        if ($this->count($code) === 0) {
+            return;
+        }
+        $p = $this->prefix;
+        $country = "(SELECT id FROM {$p}region_countries WHERE code = ?)";
+        $own = ! $this->pdo->inTransaction() && $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare("DELETE FROM {$p}region_postal_codes WHERE region_id IN
+                (SELECT id FROM {$p}regions WHERE country_id = {$country})")->execute([strtoupper($code)]);
+            // Deepest level first: SQLite connections often have cascades switched off.
+            $level = $this->pdo->prepare("SELECT MAX(level) FROM {$p}regions WHERE country_id = {$country}");
+            $level->execute([strtoupper($code)]);
+            $delete = $this->pdo->prepare("DELETE FROM {$p}regions WHERE country_id = {$country} AND level = ?");
+            for ($depth = (int) $level->fetchColumn(); $depth > 0; $depth--) {
+                $delete->execute([strtoupper($code), $depth]);
+            }
+            if ($own) {
+                $this->pdo->commit();
+            }
+        } catch (Throwable $exception) {
+            if ($own) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function hasTables(): bool
+    {
+        $query = match ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) {
+            'mysql' => 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?',
+            'pgsql' => 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?',
+            default => "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+        };
+        $statement = $this->pdo->prepare($query);
+        $statement->execute([$this->prefix.'regions']);
+
+        return (int) $statement->fetchColumn() > 0;
     }
 
     /** @param  list<string>  $codes */

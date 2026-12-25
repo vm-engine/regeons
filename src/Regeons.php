@@ -100,6 +100,43 @@ final class Regeons
         return new Country($code, self::countries()[$code] ?? $code, self::dataPath().'/'.$code);
     }
 
+    /**
+     * Regions of the enabled countries whose name contains $name, ignoring case; exact matches first.
+     *
+     * @return list<array{country: string, code: string, name: string, path: list<string>}> path = names, top-down
+     */
+    public static function search(string $name, ?string $country = null, int $limit = 20): array
+    {
+        $needle = mb_strtolower(trim($name));
+        $exact = $partial = [];
+        /** @param  list<string>  $parents */
+        $walk = function (array $node, string $code, array $parents) use (&$walk, &$exact, &$partial, $needle, $limit): void {
+            $title = (string) $node['name'];
+            $path = [...array_values($parents), $title];
+            $haystack = mb_strtolower($title);
+            if (str_contains($haystack, $needle)) {
+                $match = ['country' => $code, 'code' => (string) $node['code'], 'name' => $title, 'path' => $path];
+                if ($haystack === $needle) {
+                    $exact[] = $match;
+                } elseif (count($partial) < $limit) {
+                    $partial[] = $match;
+                }
+            }
+            foreach ($node['children'] ?? [] as $child) {
+                $walk($child, $code, $path);
+            }
+        };
+
+        foreach ($needle === '' ? [] : ($country === null ? self::enabled() : [$country]) as $code) {
+            $enabled = self::country($code);
+            foreach ($enabled->tree() as $top) {
+                $walk($top, $enabled->code, []);
+            }
+        }
+
+        return array_slice([...$exact, ...$partial], 0, max(0, $limit));
+    }
+
     /** Extracts the country's bundle into the project data folder. */
     public static function add(string $code): void
     {
@@ -115,11 +152,13 @@ final class Regeons
         self::delete(self::projectPath().'/'.$code);
     }
 
+    /** @internal */
     public static function json(string $file): mixed
     {
         return json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
     }
 
+    /** @internal */
     public static function delete(string $directory): void
     {
         if (! is_dir($directory)) {

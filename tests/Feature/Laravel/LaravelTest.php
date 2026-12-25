@@ -44,3 +44,29 @@ it('manages countries with artisan commands', function () {
 it('fails the command for a country without data', function () {
     $this->artisan('regeons:add', ['countries' => ['FR']])->assertFailed();
 });
+
+it('asks before removing a country from the database', function () {
+    Regeons::add('US');
+    $this->artisan('regeons:migrate')->assertSuccessful();
+
+    $this->artisan('regeons:remove', ['countries' => ['US']])
+        ->expectsConfirmation('Also delete US from the database (3 regions)?', 'no')
+        ->assertSuccessful();
+    expect(Region::query()->count())->toBe(3);
+
+    $this->artisan('regeons:remove', ['countries' => ['US'], '--no-interaction' => true])->assertSuccessful();
+    expect(Region::query()->count())->toBe(3);
+
+    $this->artisan('regeons:remove', ['countries' => ['US'], '--force' => true])
+        ->expectsOutputToContain('US: 3 regions deleted')
+        ->assertSuccessful();
+    expect(Region::query()->count())->toBe(0);
+});
+
+it('searches through the list command', function () {
+    Regeons::add('US');
+
+    $this->artisan('regeons:list', ['--search' => 'los angeles county'])
+        ->expectsOutputToContain('California › Los Angeles County')
+        ->assertSuccessful();
+});

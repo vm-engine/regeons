@@ -5,4 +5,11 @@ declare(strict_types=1);
 
 require $_composer_autoload_path ?? __DIR__.'/../vendor/autoload.php';
 
-exit(VmEngine\Regeons\Cli::run($argv, STDOUT));
+// Only ask when someone is at the keyboard.
+$confirm = stream_isatty(STDIN) ? function (string $question): bool {
+    fwrite(STDOUT, "{$question} [y/N] ");
+
+    return in_array(strtolower(trim((string) fgets(STDIN))), ['y', 'yes'], true);
+} : null;
+
+exit(VmEngine\Regeons\Cli::run($argv, STDOUT, $confirm));
