@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0] - 2026-12-25
+
+First stable release. No breaking changes to the PHP API since 0.2.1; `remove` can now ask to delete database rows.
+
+### Added
+- `Regeons::search()`, and `list --search=<name>` (also on `regeons:list`).
+- `remove` can delete the country from the database: it asks first, `--force` skips the question. The database is `--dsn`/`REGEONS_DSN`, or the Laravel connection.
+- `Importer::count()` and `Importer::delete()`.
+- Example scripts in `examples/`.
+- README reference for `Regeons` and `Country`, with example output.
+
 ## [0.2.1] - 2026-12-25
 
 ### Fixed
